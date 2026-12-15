@@ -1,0 +1,16 @@
+# Secrets
+.env
+backend/.env
+backend/config/secrets.txt
+# Runtime data
+backend/storage/files/*
+backend/storage/logs/*
+backend/storage/sessions/*
+backend/storage/tmp/*
+!backend/storage/*/.gitkeep
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+node_modules/
