@@ -1,0 +1,6 @@
+# Apache: serve the site from /frontend and block the private backend folder.
+Options -Indexes
+RewriteEngine On
+RewriteRule ^(\.env|\.git|backend|tests|docs)(/|$|\.) - [F,L]
+RewriteCond %{REQUEST_URI} !/frontend/
+RewriteRule ^(.*)$ frontend/$1 [L]
