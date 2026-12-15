@@ -1,0 +1,20 @@
+-- Phase 10: complete settings. Run once in phpMyAdmin -> synora -> SQL. (Safe defaults keep today's behaviour.)
+ALTER TABLE user_settings
+  ADD COLUMN notify_messages TINYINT(1) NOT NULL DEFAULT 1 AFTER notifications_enabled,
+  ADD COLUMN notify_calls TINYINT(1) NOT NULL DEFAULT 1 AFTER notify_messages,
+  ADD COLUMN notify_sound TINYINT(1) NOT NULL DEFAULT 1 AFTER notify_calls,
+  ADD COLUMN notify_preview TINYINT(1) NOT NULL DEFAULT 1 AFTER notify_sound,
+  ADD COLUMN show_online_status TINYINT(1) NOT NULL DEFAULT 1 AFTER show_read_receipts,
+  ADD COLUMN discoverable TINYINT(1) NOT NULL DEFAULT 1 AFTER show_online_status,
+  ADD COLUMN allow_calls_from ENUM('contacts','nobody') NOT NULL DEFAULT 'contacts' AFTER discoverable,
+  ADD COLUMN mic_device_id VARCHAR(255) NULL,
+  ADD COLUMN speaker_device_id VARCHAR(255) NULL,
+  ADD COLUMN camera_device_id VARCHAR(255) NULL,
+  ADD COLUMN call_start_muted TINYINT(1) NOT NULL DEFAULT 0,
+  ADD COLUMN call_start_camera_off TINYINT(1) NOT NULL DEFAULT 0,
+  ADD COLUMN echo_cancellation TINYINT(1) NOT NULL DEFAULT 1,
+  ADD COLUMN noise_suppression TINYINT(1) NOT NULL DEFAULT 1,
+  ADD COLUMN auto_gain TINYINT(1) NOT NULL DEFAULT 1,
+  ADD COLUMN video_quality ENUM('auto','sd','hd') NOT NULL DEFAULT 'auto',
+  ADD COLUMN caption_position ENUM('bottom','top') NOT NULL DEFAULT 'bottom' AFTER caption_size,
+  ADD COLUMN caption_opacity TINYINT UNSIGNED NOT NULL DEFAULT 80 AFTER caption_position;
