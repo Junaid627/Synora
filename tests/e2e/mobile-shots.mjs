@@ -1,0 +1,31 @@
+// Takes phone screenshots of the main screens. node tests/e2e/mobile-shots.mjs  (SHOTS=dir)
+import { createRequire } from 'node:module';
+import { readFileSync, mkdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const BASE = 'http://127.0.0.1:8080', BS = '/tmp/bs/node_modules', OUT = process.env.SHOTS || '/home/claude/shots/mobile'; mkdirSync(OUT, { recursive: true });
+execFileSync('mysql', ['-uroot', 'skype_app', '-e', 'DELETE FROM rate_limits']);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const sfx = String(Date.now()).slice(-6);
+const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+const mk = async () => { const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await ctx.route(/cdn\.jsdelivr\.net/, (r) => { const m = new URL(r.request().url()).pathname.match(/npm\/(@?[^@/]+(?:\/[^@/]+)?)@[^/]+\/(.*)$/); try { const p = `${BS}/${m[1]}/${m[2]}`; const e = p.split('.').pop(); r.fulfill({ body: readFileSync(p), contentType: { css: 'text/css', js: 'text/javascript', woff2: 'font/woff2' }[e] || 'application/octet-stream' }); } catch { r.abort(); } });
+  return ctx.newPage(); };
+const api = (page, method, path, body) => page.evaluate(async ([m, p, b]) => { const csrf = (await (await fetch('api/v1/auth/csrf', { credentials: 'same-origin' })).json()).csrf;
+  const r = await fetch('api/v1' + p, { method: m, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: b ? JSON.stringify(b) : undefined }); return r.json(); }, [method, path, body]);
+const A = await mk(), B = await mk();
+await A.goto(BASE + '/#/login'); await B.goto(BASE + '/#/login'); await sleep(800);
+await A.screenshot({ path: OUT + '/01-login.png' });
+const ra = await api(A, 'POST', '/auth/register', { username: 'sara' + sfx, email: `sara${sfx}@example.com`, password: 'Skype-T3st-Pw1', display_name: 'Sara Ahmed' });
+const rb = await api(B, 'POST', '/auth/register', { username: 'ali' + sfx, email: `ali${sfx}@example.com`, password: 'Skype-T3st-Pw1', display_name: 'Ali Raza' });
+const bid = (await api(B, 'GET', '/auth/me')).user.id;
+await api(A, 'POST', '/contacts/request', { user_id: bid }); const inc = (await api(B, 'GET', '/contacts')).incoming[0]; await api(B, 'POST', `/contacts/${inc.contact_id}/accept`);
+const conv = (await api(A, 'POST', '/conversations/direct', { user_id: bid })).conversation_id;
+for (const [w, t] of [[A, 'Assalam o alaikum Ali! Kal ki meeting ka time kya hai?'], [B, 'Walaikum assalam Sara, 3 baje call par milte hain 👍'], [A, 'Perfect. Screen share bhi karungi, slides dikhani hain.'], [B, 'Theek hai, main ready hoon.']]) await api(w, 'POST', `/conversations/${conv}/messages`, { body: t });
+const msg = (await api(A, 'GET', `/conversations/${conv}/messages`)).messages.slice(-1)[0]; if (msg) await api(A, 'POST', `/messages/${msg.id}/react`, { emoji: '❤️' }).catch(() => {});
+await A.goto(BASE + '/#/dashboard'); await A.reload(); await sleep(2500);
+const shots = [['02-home', '#/dashboard'], ['02b-chats', '#/chat'], ['03-chat', `#/chat/${conv}`], ['04-contacts', '#/contacts'], ['05-calls', '#/calls'], ['06-ai', '#/ai'], ['07-profile', '#/profile'], ['08-settings', '#/settings']];
+for (const [n, h] of shots) { await A.evaluate((x) => { location.hash = x; }, h); await sleep(1600); await A.screenshot({ path: `${OUT}/${n}.png` }); }
+await A.evaluate(() => { location.hash = '#/dashboard'; }); await sleep(1200); await A.click('#mtop'); await sleep(500); await A.screenshot({ path: OUT + '/09-menu.png' });
+const fs = await A.evaluate(() => [getComputedStyle(document.querySelector('#themetoggle')).display, getComputedStyle(document.querySelector('#logout')).display, getComputedStyle(document.querySelector('#meav')).display]); console.log('hidden in bar:', fs.join(','));
+await A.click('#mlogout'); await sleep(2500); console.log('after sign out ->', A.url().split('#')[1]);
+await browser.close(); console.log('done');
